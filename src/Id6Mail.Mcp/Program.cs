@@ -10,6 +10,18 @@ if (args is ["setup", .. var setupArgs])
     return;
 }
 
+if (args is ["login", ..])
+{
+    Environment.ExitCode = await AuthCommand.LoginAsync(args.Contains("--force"));
+    return;
+}
+
+if (args is ["logout", ..])
+{
+    Environment.ExitCode = AuthCommand.Logout();
+    return;
+}
+
 var builder = Host.CreateApplicationBuilder(args);
 
 // stdout carries the MCP JSON-RPC stream; any stray log line on stdout corrupts the session.

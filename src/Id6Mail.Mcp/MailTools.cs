@@ -29,6 +29,10 @@ public sealed class MailTools(Id6MailClient client)
         {
             return LoginRequired(ex.Pending);
         }
+        catch (DeviceFlowException ex)
+        {
+            return LoginFailed(ex.Error);
+        }
     }
 
     [McpServerTool(Name = "get_mail", ReadOnly = true)]
@@ -46,6 +50,10 @@ public sealed class MailTools(Id6MailClient client)
         catch (LoginRequiredException ex)
         {
             return LoginRequired(ex.Pending);
+        }
+        catch (DeviceFlowException ex)
+        {
+            return LoginFailed(ex.Error);
         }
     }
 
@@ -87,6 +95,10 @@ public sealed class MailTools(Id6MailClient client)
         {
             return LoginRequired(ex.Pending);
         }
+        catch (DeviceFlowException ex)
+        {
+            return LoginFailed(ex.Error);
+        }
     }
 
     private static string? ReadSubject(string json)
@@ -105,6 +117,13 @@ public sealed class MailTools(Id6MailClient client)
         }
     }
 
+    private static string LoginFailed(string error) => JsonSerializer.Serialize(new
+    {
+        status = "login_failed",
+        error,
+        message = "id6 rejected the device authorization. Run `id6-mail-mcp login` and retry.",
+    }, JsonOptions);
+
     private static string LoginRequired(PendingLogin pending) => JsonSerializer.Serialize(new
     {
         status = "login_required",
@@ -114,5 +133,6 @@ public sealed class MailTools(Id6MailClient client)
         verification_uri_complete = pending.VerificationUriComplete,
         user_code = pending.UserCode,
         expires_in_seconds = Math.Max(0, (int)(pending.ExpiresAt - DateTimeOffset.UtcNow).TotalSeconds),
+        interval_seconds = pending.IntervalSeconds,
     }, JsonOptions);
 }

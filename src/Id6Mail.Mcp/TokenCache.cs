@@ -69,3 +69,8 @@ public sealed class LoginRequiredException(PendingLogin pending) : Exception("id
 {
     public PendingLogin Pending { get; } = pending;
 }
+
+public sealed class DeviceFlowException(string error) : Exception($"id6 device flow failed: {error}")
+{
+    public string Error { get; } = error;
+}

@@ -53,15 +53,22 @@ It is skipped when there is no terminal, for example in CI.
 
 ## Auth
 
-No client secret. The first tool call starts a device flow:
+No client secret. The first tool call or `login` starts a device flow:
 
-1. The tool returns `login_required` with a verification URL and user code, and opens your browser.
+1. It prints a verification URL and user code, and opens your browser.
 2. Sign in to id6 and approve the `mail.read` and `mail.write` scopes.
-3. Call the tool again; the device code is exchanged. Access and refresh tokens are cached in
-   `~/.id6-mail-mcp/token.json` (mode `0600`) and never leave the MCP process.
+3. The device code is exchanged and the tokens are cached in `~/.id6-mail-mcp/token.json`
+   (mode `0600`); they never leave the MCP process.
 
-An existing read-only token does not gain `mail.write`. After upgrading, delete
-`~/.id6-mail-mcp/token.json` and authorize again.
+For setup, prefer the terminal command: it keeps polling in one process and honors id6's interval.
+
+```bash
+id6-mail-mcp login          # authorize and cache the token
+id6-mail-mcp login --force  # re-authorize after a scope change
+id6-mail-mcp logout         # remove the cached token
+```
+
+An existing read-only token does not gain `mail.write`; `login` detects that and re-authorizes.
 
 Then link your mailbox once: open `https://id6.fly.dev/outlook` **in the same browser session** and
 connect your own Microsoft account. Each id6 user links their own Outlook account; there is no mailbox

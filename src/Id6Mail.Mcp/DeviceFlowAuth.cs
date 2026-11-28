@@ -48,7 +48,7 @@ public sealed class DeviceFlowAuth(
 
             if (state.Pending is { } pending && pending.ExpiresAt > DateTimeOffset.UtcNow)
             {
-                var (tokens, stillPending) = await PollAsync(pending, cancellationToken);
+                var (tokens, stillPending, error) = await PollAsync(pending, cancellationToken);
                 if (tokens is not null)
                 {
                     cache.Save(tokens);
@@ -59,6 +59,11 @@ public sealed class DeviceFlowAuth(
                 {
                     cache.Save(new TokenState { Pending = stillPending });
                     throw new LoginRequiredException(stillPending);
+                }
+
+                if (error is not null)
+                {
+                    throw new DeviceFlowException(error);
                 }
             }
 
@@ -138,7 +143,7 @@ public sealed class DeviceFlowAuth(
         };
     }
 
-    private async Task<(TokenState? Tokens, PendingLogin? Pending)> PollAsync(
+    private async Task<(TokenState? Tokens, PendingLogin? Pending, string? Error)> PollAsync(
         PendingLogin pending,
         CancellationToken cancellationToken)
     {
@@ -164,21 +169,21 @@ public sealed class DeviceFlowAuth(
                 AccessToken = accessToken,
                 RefreshToken = GetString(json.RootElement, "refresh_token"),
                 ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(GetInt(json.RootElement, "expires_in", 3600)),
-            }, null);
+            }, null, null);
         }
 
-        var error = GetString(json.RootElement, "error");
+        var error = GetString(json.RootElement, "error") ?? "unknown";
         switch (error)
         {
             case "authorization_pending":
-                return (null, pending);
+                return (null, pending, null);
             case "slow_down":
                 pending.IntervalSeconds += 5;
-                return (null, pending);
+                return (null, pending, null);
             default:
-                // expired_token / access_denied / anything else: forget the code and start over.
+                // Invalid, expired, denied: do not silently start another device flow.
                 logger.LogInformation("id6 device flow ended with {Error}", error);
-                return (null, null);
+                return (null, null, error);
         }
     }
 

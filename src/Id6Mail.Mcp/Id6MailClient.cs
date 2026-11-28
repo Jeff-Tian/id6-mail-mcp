@@ -46,6 +46,16 @@ public sealed class Id6MailClient(HttpClient http, DeviceFlowAuth auth, Id6Setti
             }, JsonOptions);
         }
 
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Graph returns 404 when the message was deleted or moved to another folder.
+            return JsonSerializer.Serialize(new
+            {
+                status = "mail_not_found",
+                message = "The message no longer exists; it may have been deleted or moved.",
+            }, JsonOptions);
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             throw new HttpRequestException(
