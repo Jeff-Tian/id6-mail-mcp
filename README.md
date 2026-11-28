@@ -43,7 +43,8 @@ brew install Jeff-Tian/tools/id6-mail-mcp
 
 With Homebrew, `install` and `upgrade` also run `id6-mail-mcp setup`, which asks
 whether to register the server in **Trae CN**, **Visual Studio Code**, or both.
-Run it again any time:
+On macOS that step runs inside Homebrew's sandbox, which cannot edit the editors'
+configs; it prints this instead, so run it yourself once:
 
 ```bash
 id6-mail-mcp setup

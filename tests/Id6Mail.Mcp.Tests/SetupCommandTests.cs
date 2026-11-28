@@ -77,4 +77,13 @@ public class SetupCommandTests
             "/Users/me/.dotnet/tools/id6-mail-mcp",
             SetupCommand.NormalizeCommand("/Users/me/.dotnet/tools/id6-mail-mcp"));
     }
+
+    [Fact]
+    public void SandboxNotice_PointsAtTerminalSetup()
+    {
+        var notice = SetupCommand.SandboxNotice(["Visual Studio Code", "Trae CN"]);
+
+        Assert.Contains("id6-mail-mcp setup", notice);
+        Assert.Contains("Visual Studio Code, Trae CN", notice);
+    }
 }

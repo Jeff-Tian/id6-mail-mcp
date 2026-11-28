@@ -25,17 +25,26 @@ public static class SetupCommand
             return 1;
         }
 
-        // Homebrew runs us with a captured stdout and an empty stdin; only trust a real terminal.
-        if (Console.IsInputRedirected)
-        {
-            Console.Error.WriteLine("Non-interactive session; run `id6-mail-mcp setup` from a terminal to choose clients.");
-            return 0;
-        }
-
         var output = OpenPromptWriter();
-        JoinForegroundProcessGroup();
         try
         {
+            // Homebrew runs post-install steps in a sandbox: `code --add-mcp` dies with
+            // EMFILE (its file watcher needs a Mach service) and the real home directory
+            // is hidden, so registering a client here can never work.
+            if (IsSandboxed())
+            {
+                output.WriteLine(SandboxNotice(clients.Select(client => client.Name)));
+                return 0;
+            }
+
+            // Homebrew runs us with a captured stdout and an empty stdin; only trust a real terminal.
+            if (Console.IsInputRedirected)
+            {
+                Console.Error.WriteLine("Non-interactive session; run `id6-mail-mcp setup` from a terminal to choose clients.");
+                return 0;
+            }
+
+            JoinForegroundProcessGroup();
             output.WriteLine("Add the id6-mail MCP server to:");
             for (var i = 0; i < clients.Count; i++)
                 output.WriteLine($"  {i + 1}) {clients[i].Name}");
@@ -178,6 +187,31 @@ public static class SetupCommand
 
         return Console.Out;
     }
+
+    // Homebrew sandboxes post-install steps, where the editors' CLIs and their config
+    // directories are unreachable; register from a terminal instead.
+    public static string SandboxNotice(IEnumerable<string> clientNames) =>
+        "Running inside a sandbox (for example Homebrew's post-install step), so the MCP client configs cannot be edited here." +
+        Environment.NewLine +
+        $"Run `id6-mail-mcp setup` in a terminal to add the server to {string.Join(", ", clientNames)}.";
+
+    private static bool IsSandboxed()
+    {
+        if (!OperatingSystem.IsMacOS())
+            return false;
+
+        try
+        {
+            return sandbox_check(Environment.ProcessId, 0, 0) == 1;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    [DllImport("libSystem.B.dylib", SetLastError = true)]
+    private static extern int sandbox_check(int pid, nint operation, int type);
 
     public static IReadOnlyList<int> ParseSelection(string? input, int count)
     {
